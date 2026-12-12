@@ -63,6 +63,7 @@ La comparativa empezó con [test1](test1/README.md), una exploración informal d
 | [test7](test7/README.md) | OpenCode (terminal) | Nemotron 3 Ultra (OpenRouter, gratis) | 2:09 | ✅ | ✅ | Casi senior |
 | [test8](test8/README.md) | OpenCode (terminal) | Muse Ember 1.1 (OpenRouter, gratis) | 0:53 | ✅ | ✅ | Senior |
 | [test9](test9/README.md) | Trae | Muse Ember 1.1 (OpenRouter, gratis) | 0:46 | ✅ | ✅ | Senior |
+| [test10](test10/README.md) | OpenCode (terminal) | nemotron-3-nano:30b (local) | 5:43 | ✅ | ❌ No existía arranque (corregido en 1:42 tras pedirlo) | Floja |
 
 ### Peticiones consumidas en OpenRouter
 
@@ -80,8 +81,10 @@ Total del día tras test9: 37 peticiones.
 - **Funcionan, pero con calidad de junior.** Todos usaron los datos reales (`data/bookmarks.json`) en los tests en lugar de un fichero temporal, y la mayoría dejó tests que dependen unos de otros o formatos de error incoherentes.
 - **El contexto de 32K es el cuello de botella.** Cline, con unas instrucciones de sistema muy largas, tuvo que compactar el contexto, perdió el hilo y entró en bucle.
 - **Son lentos con agentes de instrucciones largas.** En Claude Code, un simple "hola" tardaba entre 47 segundos y 2 minutos, porque el modelo tiene que procesar todas las instrucciones del agente.
-- **Tests en verde no significa que funcione.** En test6 todos los tests pasaban, pero la API no podía arrancar: nadie escribió el `app.listen`. Supertest arranca la app por su cuenta, así que los tests no lo detectan.
-- **Entre agentes locales:** OpenCode y Claude Code aguantan la tarea; Cline no.
+- **Tests en verde no significa que funcione.** En test6 y test10 todos los tests pasaban, pero la API no podía arrancar: nadie escribió el `app.listen`. Supertest arranca la app por su cuenta, así que los tests no lo detectan.
+- **Hay que pedirles explícitamente que verifiquen su trabajo.** Con el fallo señalado y los pasos de comprobación indicados ("arranca con npm start, comprueba con curl, para el servidor"), lo corrigen en menos de dos minutos. Un modelo grande lo hace sin que se lo pidan; con uno pequeño, la revisión recae sobre quien lo usa.
+- **Entre agentes locales:** OpenCode y Claude Code aguantan la tarea; Cline no. Entre OpenCode y Claude Code no hay un ganador claro (una sola prueba por combinación). Para modelos locales se prefiere OpenCode: está pensado para cualquier modelo, sus instrucciones de sistema son más ligeras y no depende de la capa de compatibilidad con la API de Anthropic.
+- **Mejor modelo local probado: qwen3.6:35b.** `qwen3-coder:30b` fue más lento y hacía cambios no pedidos; `nemotron-3-nano:30b` (test10) tardó lo mismo con peores resultados.
 
 ### Por qué un modelo de internet es mejor
 
@@ -129,5 +132,5 @@ Prioridad decidida: **calidad** por encima de privacidad.
 
 - [ ] Comprobar que el **plan gratuito de Trae** permite usar modelos custom antes de cancelar la suscripción.
 - [ ] Valorar comprar **10 $ de créditos** en OpenRouter (pago único) para subir el límite diario a ~1.000 peticiones.
-- [ ] En test9, comprobar `npm start`.
 - [ ] Ajustar la configuración de OpenCode con el contexto real de Ollama (32768) para los modelos locales (`~/.config/opencode/opencode.json`).
+- [ ] Probar otros modelos locales MoE de 30–40B (por ejemplo Flint 1.1, Gemma 4 26B A4B o Nemotron 3.5 Lightning), si están disponibles en Ollama.
