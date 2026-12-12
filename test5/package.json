@@ -1,0 +1,16 @@
+{
+  "name": "bookmarks-api",
+  "version": "1.0.0",
+  "description": "REST API for managing bookmarks",
+  "main": "app.js",
+  "scripts": {
+    "test": "node --test test/**/*.test.js",
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
