@@ -12,9 +12,13 @@ Para decidir, se ha ejecutado **la misma tarea** con distintas combinaciones de 
 ## Equipo y entorno
 
 - **Máquina:** MacBook Pro M3 Pro, 36 GB de RAM.
-- **Modelos locales:** Ollama (servicio de Homebrew), contexto de **32768 tokens**.
+- **Modelos locales con Ollama** (servicio de Homebrew), contexto de **32768 tokens**:
   - `qwen3-coder:30b`: descartado en pruebas previas (más lento y hacía cambios no pedidos).
-  - `qwen3.6:35b`: el usado en todas las pruebas locales.
+  - `qwen3.6:35b`: el modelo de referencia en local (test2, test3, test5, test6).
+  - `nemotron-3-nano:30b` (test10).
+- **Modelos locales con Strata** (motor de inferencia alternativo a Ollama):
+  - **Qwen4-35B-A3B** con tres niveles de razonamiento (test11, test11b, test11c).
+  - Instalación y configuración con OpenCode: ver la [guía de Strata + OpenCode](docs/strata-opencode.md).
 - **Modelos de internet:** modelo de pago de Trae y modelos gratuitos de **OpenRouter** (`:free`).
 
 ## La tarea (prompt idéntico en todas las pruebas)
@@ -64,6 +68,9 @@ La comparativa empezó con [test1](test1/README.md), una exploración informal d
 | [test8](test8/README.md) | OpenCode (terminal) | Muse Ember 1.1 (OpenRouter, gratis) | 0:53 | ✅ | ✅ | Senior |
 | [test9](test9/README.md) | Trae | Muse Ember 1.1 (OpenRouter, gratis) | 0:46 | ✅ | ✅ | Senior |
 | [test10](test10/README.md) | OpenCode (terminal) | nemotron-3-nano:30b (local) | 5:43 | ✅ | ❌ No existía arranque (corregido en 1:42 tras pedirlo) | Floja |
+| [test11](test11/README.md) | OpenCode (terminal) | Qwen4-35B-A3B (Strata, local), razonamiento high | 22:00 | ✅ | ✅ | Casi senior |
+| [test11b-strata-low](test11b-strata-low/README.md) | OpenCode (terminal) | Qwen4-35B-A3B (Strata, local), razonamiento low | 15:24 | ✅ | Parcial: escucha, sin `npm start` | Media |
+| [test11c-strata-budget](test11c-strata-budget/README.md) | OpenCode (terminal) | Qwen4-35B-A3B (Strata, local), razonamiento budget | 35:46 | ✅ | ✅ | Casi senior; único local con datos aislados |
 
 ### Peticiones consumidas en OpenRouter
 
@@ -76,15 +83,19 @@ Total del día tras test9: 37 peticiones.
 
 ## Lo aprendido
 
-### Modelos locales (qwen3.6:35b en 36 GB)
+### Modelos locales (MoE de 30–35B en 36 GB)
 
-- **Funcionan, pero con calidad de junior.** Todos usaron los datos reales (`data/bookmarks.json`) en los tests en lugar de un fichero temporal, y la mayoría dejó tests que dependen unos de otros o formatos de error incoherentes.
+- **Funcionan, pero con calidad de junior en general.** Casi todos usaron los datos reales (`data/bookmarks.json`) en los tests en lugar de un fichero temporal, y la mayoría dejó tests que dependen unos de otros o formatos de error incoherentes. La excepción fue Qwen4-35B-A3B en test11c, el único local que aisló los datos con inyección de dependencias.
 - **El contexto de 32K es el cuello de botella.** Cline, con unas instrucciones de sistema muy largas, tuvo que compactar el contexto, perdió el hilo y entró en bucle.
 - **Son lentos con agentes de instrucciones largas.** En Claude Code, un simple "hola" tardaba entre 47 segundos y 2 minutos, porque el modelo tiene que procesar todas las instrucciones del agente.
 - **Tests en verde no significa que funcione.** En test6 y test10 todos los tests pasaban, pero la API no podía arrancar: nadie escribió el `app.listen`. Supertest arranca la app por su cuenta, así que los tests no lo detectan.
 - **Hay que pedirles explícitamente que verifiquen su trabajo.** Con el fallo señalado y los pasos de comprobación indicados ("arranca con npm start, comprueba con curl, para el servidor"), lo corrigen en menos de dos minutos. Un modelo grande lo hace sin que se lo pidan; con uno pequeño, la revisión recae sobre quien lo usa.
 - **Entre agentes locales:** OpenCode y Claude Code aguantan la tarea; Cline no. Entre OpenCode y Claude Code no hay un ganador claro (una sola prueba por combinación). Para modelos locales se prefiere OpenCode: está pensado para cualquier modelo, sus instrucciones de sistema son más ligeras y no depende de la capa de compatibilidad con la API de Anthropic.
-- **Mejor modelo local probado: qwen3.6:35b.** `qwen3-coder:30b` fue más lento y hacía cambios no pedidos; `nemotron-3-nano:30b` (test10) tardó lo mismo con peores resultados.
+- **Mejor modelo local en calidad: Qwen4-35B-A3B; mejor en equilibrio calidad/tiempo: qwen3.6:35b.** Qwen4 dio los mejores tests de un modelo local (test11 y test11c), pero con Strata tardó entre 15 y 36 minutos, frente a los ~5–6 minutos de qwen3.6 en Ollama. `qwen3-coder:30b` fue más lento y hacía cambios no pedidos; `nemotron-3-nano:30b` (test10) tardó lo mismo que qwen3.6 con peores resultados.
+- **Con Strata no se ha podido separar motor y modelo.** En test11 cambiaron a la vez el motor (Strata) y el modelo (Qwen4). Queda pendiente probar Qwen4 en Ollama para saber si la lentitud es de Strata.
+- **Razonar menos no siempre ahorra tiempo.** Con Qwen4 en Strata, bajar de high a low ahorró solo un 30 % del tiempo y empeoró bastante la calidad: el modelo se equivocaba más y cada error suponía otra vuelta de editar, ejecutar y corregir. El nivel intermedio (budget) fue el más lento de los tres porque no sabía cuándo parar.
+- **Los modelos locales pueden no saber cuándo parar.** En test11c, con los tests ya en verde, el agente seguía revisando y reescribiendo en bucle. Hubo que esperar o pararlo a mano.
+- **Lanzar el agente siempre dentro de la carpeta de la tarea.** En un intento de test11c se lanzó en la raíz del repositorio: el agente se puso a leer todas las pruebas anteriores para copiar su estilo y a los 40 minutos seguía sin terminar.
 
 ### Por qué un modelo de internet es mejor
 
@@ -126,11 +137,12 @@ Prioridad decidida: **calidad** por encima de privacidad.
 
 **Alternativas:**
 - **OpenCode + Muse Ember:** misma calidad, pero los cambios se revisan en la terminal o con git.
-- **OpenCode + qwen3.6 local:** para tareas pequeñas o código que no deba salir de la máquina.
+- **OpenCode + qwen3.6 local (Ollama):** para tareas pequeñas o código que no deba salir de la máquina. Qwen4-35B-A3B da más calidad, pero con Strata es demasiado lento para el día a día.
 
 ## Pendiente
 
 - [ ] Comprobar que el **plan gratuito de Trae** permite usar modelos custom antes de cancelar la suscripción.
 - [ ] Valorar comprar **10 $ de créditos** en OpenRouter (pago único) para subir el límite diario a ~1.000 peticiones.
 - [ ] Ajustar la configuración de OpenCode con el contexto real de Ollama (32768) para los modelos locales (`~/.config/opencode/opencode.json`).
+- [ ] Probar **Qwen4-35B-A3B en Ollama**, para saber si la lentitud de test11 a test11c se debe a Strata o al modelo.
 - [ ] Probar otros modelos locales MoE de 30–40B (por ejemplo Flint 1.1, Gemma 4 26B A4B o Nemotron 3.5 Lightning), si están disponibles en Ollama.
