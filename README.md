@@ -92,7 +92,11 @@ Total del día tras test9: 37 peticiones.
 - **Hay que pedirles explícitamente que verifiquen su trabajo.** Con el fallo señalado y los pasos de comprobación indicados ("arranca con npm start, comprueba con curl, para el servidor"), lo corrigen en menos de dos minutos. Un modelo grande lo hace sin que se lo pidan; con uno pequeño, la revisión recae sobre quien lo usa.
 - **Entre agentes locales:** OpenCode y Claude Code aguantan la tarea; Cline no. Entre OpenCode y Claude Code no hay un ganador claro (una sola prueba por combinación). Para modelos locales se prefiere OpenCode: está pensado para cualquier modelo, sus instrucciones de sistema son más ligeras y no depende de la capa de compatibilidad con la API de Anthropic.
 - **Mejor modelo local en calidad: Qwen4-35B-A3B; mejor en equilibrio calidad/tiempo: qwen3.6:35b.** Qwen4 dio los mejores tests de un modelo local (test11 y test11c), pero con Strata tardó entre 15 y 36 minutos, frente a los ~5–6 minutos de qwen3.6 en Ollama. `qwen3-coder:30b` fue más lento y hacía cambios no pedidos; `nemotron-3-nano:30b` (test10) tardó lo mismo que qwen3.6 con peores resultados.
-- **Con Strata no se ha podido separar motor y modelo.** En test11 cambiaron a la vez el motor (Strata) y el modelo (Qwen4). Queda pendiente probar Qwen4 en Ollama para saber si la lentitud es de Strata.
+- **Con Strata no se puede separar motor y modelo.** En test11 cambiaron a la vez el motor (Strata) y el modelo (Qwen4), y no hay forma de ejecutar Qwen4 con otro motor en este equipo:
+  - Las versiones de Qwen4-35B-A3B en la biblioteca de Ollama ocupan **36–37 GB** (q4_K_M, nvfp4) o 114 GB (bf16). No caben en un Mac de 36 GB.
+  - La versión "Compact" de Strata (24,3 GB) cabe porque Strata trocea el modelo a su manera: un GGUF de 11 GB, otro de 3,3 GB y el resto en un formato propio (`pack/`).
+  - Al importar en Ollama el GGUF de 11 GB, falla con `unknown model architecture: 'strata-ple'`: es una **arquitectura propia** que solo entiende el motor de Strata.
+  - Conclusión: **en un Mac de 36 GB, Qwen4-35B-A3B solo se puede ejecutar con Strata.** Ver los detalles en la [guía de Strata + OpenCode](docs/strata-opencode.md#14-compatibilidad-con-ollama).
 - **Razonar menos no siempre ahorra tiempo.** Con Qwen4 en Strata, bajar de high a low ahorró solo un 30 % del tiempo y empeoró bastante la calidad: el modelo se equivocaba más y cada error suponía otra vuelta de editar, ejecutar y corregir. El nivel intermedio (budget) fue el más lento de los tres porque no sabía cuándo parar.
 - **Los modelos locales pueden no saber cuándo parar.** En test11c, con los tests ya en verde, el agente seguía revisando y reescribiendo en bucle. Hubo que esperar o pararlo a mano.
 - **Lanzar el agente siempre dentro de la carpeta de la tarea.** En un intento de test11c se lanzó en la raíz del repositorio: el agente se puso a leer todas las pruebas anteriores para copiar su estilo y a los 40 minutos seguía sin terminar.
@@ -137,12 +141,12 @@ Prioridad decidida: **calidad** por encima de privacidad.
 
 **Alternativas:**
 - **OpenCode + Muse Ember:** misma calidad, pero los cambios se revisan en la terminal o con git.
-- **OpenCode + qwen3.6 local (Ollama):** para tareas pequeñas o código que no deba salir de la máquina. Qwen4-35B-A3B da más calidad, pero con Strata es demasiado lento para el día a día.
+- **OpenCode + qwen3.6 local (Ollama):** para tareas pequeñas o código que no deba salir de la máquina. Qwen4-35B-A3B da más calidad, pero en este equipo solo funciona con Strata y es demasiado lento para el día a día.
 
 ## Pendiente
 
 - [ ] Comprobar que el **plan gratuito de Trae** permite usar modelos custom antes de cancelar la suscripción.
 - [ ] Valorar comprar **10 $ de créditos** en OpenRouter (pago único) para subir el límite diario a ~1.000 peticiones.
 - [ ] Ajustar la configuración de OpenCode con el contexto real de Ollama (32768) para los modelos locales (`~/.config/opencode/opencode.json`).
-- [ ] Probar **Qwen4-35B-A3B en Ollama**, para saber si la lentitud de test11 a test11c se debe a Strata o al modelo.
+- [x] ~~Probar Qwen4-35B-A3B en Ollama~~: no es posible en este equipo. Las versiones de Ollama no caben en 36 GB y la de Strata usa una arquitectura propia (`strata-ple`) que Ollama no reconoce.
 - [ ] Probar otros modelos locales MoE de 30–40B (por ejemplo Flint 1.1, Gemma 4 26B A4B o Nemotron 3.5 Lightning), si están disponibles en Ollama.

@@ -54,4 +54,4 @@ Buena calidad, pero el nivel intermedio fue **el más lento de los tres** por qu
 | [test11b-strata-low](../test11b-strata-low/README.md) | low (2.048) | 15:24 | Media |
 | test11c-strata-budget | budget (4.096) | 35:46 | Casi senior, con datos aislados |
 
-Siguiente paso: probar **Qwen4-35B-A3B en Ollama** para saber si la lentitud es de Strata o del modelo.
+Se intentó probar **Qwen4-35B-A3B en Ollama** para saber si la lentitud era de Strata o del modelo, pero no es posible en este equipo: las versiones de Ollama no caben en 36 GB, y la de Strata usa una arquitectura propia (`strata-ple`) que Ollama no reconoce. Detalles en la [guía de Strata + OpenCode](../docs/strata-opencode.md#14-compatibilidad-con-ollama).

@@ -356,7 +356,7 @@ Si el modelo no aparece en OpenCode, comprobar la versión, el fichero de config
 | Misma tarea, variante `low` ([test11b-strata-low](../test11b-strata-low/README.md)) | 15:24, calidad media |
 | Misma tarea, variante `budget` ([test11c-strata-budget](../test11c-strata-budget/README.md)) | 35:46, calidad casi senior; no sabía cuándo parar |
 
-Bajar el razonamiento no redujo el tiempo en proporción: con menos razonamiento el modelo se equivocaba más y necesitaba más vueltas de editar, ejecutar y corregir. Para comparar, `qwen3.6:35b` en Ollama hizo la misma tarea en unos 5–6 minutos con menor calidad. Queda pendiente probar Qwen4-35B-A3B en Ollama para separar el efecto del motor del efecto del modelo.
+Bajar el razonamiento no redujo el tiempo en proporción: con menos razonamiento el modelo se equivocaba más y necesitaba más vueltas de editar, ejecutar y corregir. Para comparar, `qwen3.6:35b` en Ollama hizo la misma tarea en unos 5–6 minutos con menor calidad. No se puede separar el efecto del motor del efecto del modelo, porque Qwen4-35B-A3B no se puede ejecutar con Ollama en este equipo (ver la sección 14).
 
 Durante el uso agéntico se observaron peticiones de entre 10.000 y 15.000 tokens de entrada, múltiples llamadas al modelo y una utilización de GPU del 97 %. La telemetría disponible no permitía atribuir todas las peticiones a una sesión concreta.
 
@@ -364,7 +364,67 @@ La velocidad de generación aislada no representa el tiempo total de un agente. 
 
 Para comparar variantes, utilizar el mismo prompt, una sesión nueva y un directorio con el mismo estado inicial. Mantener el modelo cargado y registrar tiempo total, número de peticiones y calidad. Puede existir reutilización de caché entre pruebas.
 
-## 14. Referencias
+## 14. Compatibilidad con Ollama
+
+Se intentó ejecutar Qwen4-35B-A3B con Ollama para comparar motores con el mismo modelo. **No es posible en un Mac de 36 GB.**
+
+### Versiones de la biblioteca de Ollama
+
+| Etiqueta | Tamaño |
+|---|---|
+| `qwen4:35b-a3b` / `qwen4:latest` | 37 GB |
+| `qwen4:35b-a3b-q4_K_M` | 37 GB |
+| `qwen4:35b-a3b-nvfp4` (MLX) | 36 GB |
+| `qwen4:35b-a3b-dflash2-nvfp4` (MLX) | 37 GB |
+| `qwen4:35b-a3b-bf16`, `-gguf-bf16`, `-mlx-bf16` | 114 GB |
+
+Ninguna cabe: el equipo tiene 36 GB en total, y la GPU solo puede usar una parte.
+
+### Importar los pesos de Strata en Ollama
+
+La versión Compact de Strata (24,3 GB) no es un único fichero. Las rutas aparecen en el perfil:
+
+```bash
+grep -oE '"/[^"]+"' ~/.local/share/strata/install/strata-qwen4-35b-a3b-compact.json | sort -u
+```
+
+Pesos encontrados en la instalación probada:
+
+| Fichero | Tamaño |
+|---|---|
+| `~/Documents/Strata/models/qwen4-35b-a3b/Qwen4-35B-A3B-PLE-Q4.gguf` | 11 GB |
+| `~/Documents/Strata/models/qwen4-35b-a3b/metal/compact/Compact.gguf` | 3,3 GB |
+| `~/Documents/Strata/models/qwen4-35b-a3b/metal/compact/pack/` | El resto, en formato propio |
+| `.../compact/vision/mmproj-Qwen4-35B-A3B-Vision.gguf` | Solo para imágenes |
+
+Intento de importar el GGUF principal:
+
+```bash
+mkdir -p ~/ollama-qwen4 && cd ~/ollama-qwen4
+echo "FROM $HOME/Documents/Strata/models/qwen4-35b-a3b/Qwen4-35B-A3B-PLE-Q4.gguf" > Modelfile
+ollama create qwen4-strata -f Modelfile
+ollama run qwen4-strata "hola"
+```
+
+`ollama create` termina sin errores (copia los 11 GB), pero al ejecutarlo:
+
+```text
+Error: 500 Internal Server Error: llama-server process has terminated: exit status 1:
+error loading model: unknown model architecture: 'strata-ple'
+```
+
+Strata usa una **arquitectura propia** (`strata-ple`) que solo entiende su motor. Ollama, y en general los motores basados en llama.cpp, no pueden cargarla.
+
+Para limpiar el intento:
+
+```bash
+ollama rm qwen4-strata
+rm -rf ~/ollama-qwen4
+```
+
+**Conclusión:** en un Mac de 36 GB, Qwen4-35B-A3B solo se puede ejecutar con Strata. Su versión Compact cabe precisamente porque trocea el modelo con un formato propio.
+
+## 15. Referencias
 
 - Strata: https://github.com/Niko1221/Strata
 - OpenCode: https://opencode.ai
